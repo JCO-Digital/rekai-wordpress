@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Default base URL for the Rek.ai predict API, used when no embed code is configured.
  */
-const REKAI_PREDICT_DEFAULT_URL = 'https://predict.rekai.se';
+const REKAI_PREDICT_DEFAULT_URL = 'https://predict.rekai.eu';
 
 /**
  * Resolves the effective Q&A render mode from a block/shortcode-level override and the

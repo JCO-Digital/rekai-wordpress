@@ -26,7 +26,7 @@ abstract class RekaiBase extends Singleton {
 	 *
 	 * @var string
 	 */
-	const DEFAULT_URL = 'https://static.rekai.se';
+	const DEFAULT_URL = 'https://static.rekai.eu';
 
 	/**
 	 * Initializes the script loading.

@@ -186,7 +186,7 @@ class OptionsPage extends Singleton {
 			array(
 				'id'          => 'rekai_embed_code',
 				'value'       => get_option( 'rekai_embed_code', '' ),
-				'placeholder' => __( 'https://static.rekai.se/XXXXXXXX.js', 'rek-ai' ),
+				'placeholder' => __( 'https://static.rekai.eu/XXXXXXXX.js', 'rek-ai' ),
 				'size'        => '40',
 				'help'        => array(
 					__( 'The embed code can be found in your dashboard,', 'rek-ai' ),
@@ -753,7 +753,7 @@ class OptionsPage extends Singleton {
 	 *
 	 * Accepts either:
 	 * - Just the hex code (e.g. '1234abcd')
-	 * - Full URL (e.g. 'https://static.rekai.se/1234abcd.js')
+	 * - Full URL (e.g. 'https://static.rekai.eu/1234abcd.js')
 	 *
 	 * Will convert hex codes to full URLs and validate full URLs match expected format.
 	 * Returns empty string if input is invalid.
@@ -763,7 +763,7 @@ class OptionsPage extends Singleton {
 	 */
 	public function sanitize_embed_code( string $input ): string {
 		if ( preg_match( '/^[0-9a-f]{4,}$/', $input, $matches ) ) {
-			return 'https://static.rekai.se/' . $matches[0] . '.js';
+			return 'https://static.rekai.eu/' . $matches[0] . '.js';
 		}
 		if ( preg_match( '/https:\/\/[^\/]+\/[0-9a-f]{4,}\.js/', $input, $matches ) ) {
 			return esc_url( $matches[0] );
