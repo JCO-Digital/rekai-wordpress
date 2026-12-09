@@ -94,10 +94,10 @@ function build_predict_query_args( array $attributes, int $post_id ): array {
 	// talks to the API directly, so it must lowercase the keys itself.
 	$args = array_change_key_case( generate_data_attributes_raw( $attributes ), CASE_LOWER );
 
-	// handle_testing_mode() may have injected projectid/secretkey for the CLIENT-side script
+	// handle_testing_mode() may have injected projectid/srek for the CLIENT-side script
 	// under test mode. SSR always needs its own real credentials under the API's actual
 	// param names, regardless of test mode, since PHP itself authenticates the request.
-	unset( $args['projectid'], $args['secretkey'] );
+	unset( $args['projectid'], $args['srek'] );
 
 	// The predict API's project ID parameter is "p", not "projectid" - the latter is only
 	// the doc page's/data-attribute's label, not the actual query parameter name (confirmed
