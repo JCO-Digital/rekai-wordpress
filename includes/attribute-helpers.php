@@ -178,7 +178,7 @@ function handle_testing_mode( $data = array() ) {
 	}
 
 	$data['projectid'] = $project_id;
-	$data['secretkey'] = $secret_key;
+	$data['srek']      = $secret_key;
 
 	return $data;
 }
