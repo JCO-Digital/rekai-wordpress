@@ -159,3 +159,27 @@ function get_rekai_service_url( string $service, string $default_url ): string {
 	}
 	return $default_url;
 }
+
+/**
+ * Moves a saved embed code from the retired rekai.fi / rekai.se domains to rekai.eu.
+ *
+ * Rek.ai is moving all its services to rekai.eu and shutting down the old domains. The
+ * script code itself stays the same, only the domain changes, so the saved URL can be
+ * rewritten in place. All other Rek.ai services (autocomplete, predict API) derive their
+ * domain from the embed code via get_rekai_service_url(), so they follow automatically.
+ *
+ * Runs on every request but is cheap: the option is autoloaded, and it only writes once.
+ *
+ * @return void
+ */
+function migrate_embed_code_domain(): void {
+	$embed_code = get_option( 'rekai_embed_code', '' );
+	if ( ! is_string( $embed_code ) || '' === $embed_code ) {
+		return;
+	}
+
+	$migrated = preg_replace( '#^https://static\.rekai\.(?:fi|se)/#', 'https://static.rekai.eu/', $embed_code );
+	if ( null !== $migrated && $migrated !== $embed_code ) {
+		update_option( 'rekai_embed_code', $migrated );
+	}
+}
