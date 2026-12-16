@@ -19,6 +19,11 @@ use Rekai\Scripts\RekaiMain;
  * @return void
  */
 function handle_notices(): void {
+	// Only people who can change the settings can act on these notices.
+	if ( ! current_user_can( 'manage_options' ) ) {
+		return;
+	}
+
 	$is_enabled = get_option( 'rekai_is_enabled' ) === '1';
 	$is_test    = get_option( 'rekai_test_mode' ) === '1';
 	$embed_code = get_option( 'rekai_embed_code' );

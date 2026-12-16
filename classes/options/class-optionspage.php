@@ -50,9 +50,9 @@ class OptionsPage extends Singleton {
 	);
 
 	/**
-	 * Initializes the options page.
+	 * Initializes the options page. Use OptionsPage::get_instance().
 	 */
-	public function __construct() {
+	protected function __construct() {
 		add_action( 'admin_menu', array( $this, 'add_page' ) );
 		add_action( 'admin_init', array( $this, 'register_settings' ) );
 		add_action( 'admin_init', array( $this, 'enqueue_assets' ) );
@@ -84,7 +84,7 @@ class OptionsPage extends Singleton {
 	 * @return void
 	 */
 	final public function updated_option( $option, $old_value, $value ): void {
-		if ( in_array( $option, self::$autoload_options ) && $old_value !== $value ) {
+		if ( in_array( $option, self::$autoload_options, true ) && $old_value !== $value ) {
 			wp_cache_delete( $option, 'options' );
 			wp_cache_delete( 'alloptions', 'options' );
 		}
@@ -409,7 +409,7 @@ class OptionsPage extends Singleton {
 	final public function enqueue_assets(): void {
 		// Nonce verification seems excessive, since this only checks if you need to load the assets.
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		if ( isset( $_GET['page'] ) && 'rekai-settings' == $_GET['page'] ) {
+		if ( isset( $_GET['page'] ) && 'rekai-settings' === $_GET['page'] ) {
 			wp_enqueue_style( 'rekai-admin' );
 			wp_enqueue_script( 'rekai-backend' );
 		}
@@ -427,9 +427,9 @@ class OptionsPage extends Singleton {
 
 		// Make sure active_tab is always a valid value.
 		$allowed_tabs = array( 'general', 'advanced', 'docs' );
-		// phpcs:disable WordPress.Security.NonceVerification.Recommended
-		$tab_index = isset( $_GET['tab'] ) ? array_search( $_GET['tab'], $allowed_tabs ) : 0;
-		$tab       = $allowed_tabs[ $tab_index ] ?? 'general';
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only picks which tab to show.
+		$requested_tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'general';
+		$tab           = in_array( $requested_tab, $allowed_tabs, true ) ? $requested_tab : 'general';
 
 		$data = array(
 			'tabs'       => array(
@@ -584,7 +584,7 @@ class OptionsPage extends Singleton {
 			$section,
 			'rekai_autocomplete_nrofhits',
 			__( 'Number of results', 'rek-ai' ),
-			'intval',
+			array( $this, 'sanitize_nrofhits' ),
 			array( $this, 'render_autocomplete_nrofhits_field' ),
 			array(
 				'label_for' => 'rekai_autocomplete_nrofhits',
@@ -802,6 +802,16 @@ class OptionsPage extends Singleton {
 			return $input;
 		}
 		return 'disabled';
+	}
+
+	/**
+	 * Sanitizes the number of autocomplete results, keeping it between 1 and 100.
+	 *
+	 * @param mixed $input The number of results to sanitize.
+	 * @return int The sanitized number of results.
+	 */
+	public function sanitize_nrofhits( $input ): int {
+		return min( 100, max( 1, (int) $input ) );
 	}
 
 	/**

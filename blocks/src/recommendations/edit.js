@@ -75,8 +75,8 @@ export default function Edit({ attributes, setAttributes }) {
           <img src={logo} alt={"Rek.ai Logo"} />
           <h4>
             {(blockType === "recommendations" &&
-              __("Recommendations", "rekai")) ||
-              __("Questions & Answers", "rekai")}
+              __("Recommendations", "rek-ai")) ||
+              __("Questions & Answers", "rek-ai")}
           </h4>
         </div>
         {showHeader && (
@@ -87,7 +87,7 @@ export default function Edit({ attributes, setAttributes }) {
             onChange={(newValue) => {
               setAttributes({ headerText: newValue });
             }}
-            placeholder={__("Heading Text", "rekai")}
+            placeholder={__("Heading Text", "rek-ai")}
           />
         )}
 
@@ -95,17 +95,16 @@ export default function Edit({ attributes, setAttributes }) {
           renderQna(attributes)}
 
         <InspectorControls>
-          <PanelBody title={__("Display", "rekai")}>
+          <PanelBody title={__("Display", "rek-ai")}>
             <ToggleControl
-              label={__("Show Header", "rekai")}
+              label={__("Show Header", "rek-ai")}
               checked={showHeader}
               onChange={(newValue) => {
                 setAttributes({ showHeader: newValue });
               }}
-              __next40pxDefaultSize
             />
             <TextControl
-              label={__("Number of Hits", "rekai")}
+              label={__("Number of Hits", "rek-ai")}
               type="number"
               onChange={(newValue) => {
                 setAttributes({ nrOfHits: limitValue(newValue, 1, 100) });
@@ -117,26 +116,25 @@ export default function Edit({ attributes, setAttributes }) {
             />
             {isRecommendations && renderStyleHandler(attributes, setAttributes)}
           </PanelBody>
-          <PanelBody title={__("Filter", "rekai")}>
+          <PanelBody title={__("Filter", "rek-ai")}>
             <ToggleControl
-              label={__("Set Language", "rekai")}
-              help={__("Enable to set which languages are shown.", "rekai")}
+              label={__("Set Language", "rek-ai")}
+              help={__("Enable to set which languages are shown.", "rek-ai")}
               checked={showLangs}
               onChange={(newValue) => {
                 setAttributes({ showLangs: newValue });
               }}
-              __next40pxDefaultSize
             />
             {showLangs && (
               <TextControl
-                label={__("Allowed Languages", "rekai")}
+                label={__("Allowed Languages", "rek-ai")}
                 onChange={(newValue) => {
                   setAttributes({ allowedLangs: newValue });
                 }}
                 value={allowedLangs}
                 help={__(
                   "If left empty, will use the language of the page.",
-                  "rekai",
+                  "rek-ai",
                 )}
                 __next40pxDefaultSize
               />
@@ -154,32 +152,32 @@ export default function Edit({ attributes, setAttributes }) {
               />
             )}
             <RadioControl
-              label={__("Recommendation source:", "rekai")}
+              label={__("Recommendation source:", "rek-ai")}
               selected={pathOption}
               options={[
                 {
                   value: "all",
-                  label: __("Entire website", "rekai"),
+                  label: __("Entire website", "rek-ai"),
                 },
                 {
                   value: "rootPath",
                   label: __(
                     "Only subpages to the currently visited page",
-                    "rekai",
+                    "rek-ai",
                   ),
                 },
                 {
                   value: "subTree",
                   label: __(
                     "Only subpages to a specific starting point",
-                    "rekai",
+                    "rek-ai",
                   ),
                 },
                 {
                   value: "rootPathLevel",
                   label: __(
                     "Only subpages in the current website segment from level",
-                    "rekai",
+                    "rek-ai",
                   ),
                 },
               ]}
@@ -189,7 +187,7 @@ export default function Edit({ attributes, setAttributes }) {
               <TextControl
                 type="number"
                 value={parseInt(rootPathLevel)}
-                label={__("Level", "rekai")}
+                label={__("Level", "rek-ai")}
                 min={0}
                 onChange={(value) =>
                   setAttributes({ rootPathLevel: parseInt(value) })
@@ -200,7 +198,7 @@ export default function Edit({ attributes, setAttributes }) {
               <FormTokenField
                 __experimentalExpandOnFocus
                 __next40pxDefaultSize
-                label={__("Starting point", "rekai")}
+                label={__("Starting point", "rek-ai")}
                 placeholder={__("Search for Page", "jcore")}
                 suggestions={postList}
                 displayTransform={displayTransform}
@@ -212,24 +210,24 @@ export default function Edit({ attributes, setAttributes }) {
               />
             )}
             <RadioControl
-              label={__("Limitations:", "rekai")}
+              label={__("Limitations:", "rek-ai")}
               selected={limitations}
               options={[
                 {
                   value: "none",
-                  label: __("None", "rekai"),
+                  label: __("None", "rek-ai"),
                 },
                 {
                   value: "subPages",
-                  label: __("Exclude subpages from starting point", "rekai"),
+                  label: __("Exclude subpages from starting point", "rek-ai"),
                 },
                 {
                   value: "childNodes",
-                  label: __("Exclude pages on the next level", "rekai"),
+                  label: __("Exclude pages on the next level", "rek-ai"),
                 },
                 {
                   value: "onPageLinks",
-                  label: __("Exclude links already on the page", "rekai"),
+                  label: __("Exclude links already on the page", "rek-ai"),
                 },
               ]}
               onChange={(value) => setAttributes({ limitations: value })}
@@ -238,7 +236,7 @@ export default function Edit({ attributes, setAttributes }) {
               <FormTokenField
                 __experimentalExpandOnFocus
                 __next40pxDefaultSize
-                label={__("Starting point", "rekai")}
+                label={__("Starting point", "rek-ai")}
                 placeholder={__("Search for Page", "jcore")}
                 suggestions={postList}
                 displayTransform={displayTransform}
@@ -250,32 +248,32 @@ export default function Edit({ attributes, setAttributes }) {
               />
             )}
           </PanelBody>
-          <PanelBody title={__("Additional Settings", "rekai")}>
+          <PanelBody title={__("Additional Settings", "rek-ai")}>
             <TextControl
               __next40pxDefaultSize
               value={extraAttributes}
               onChange={(value) => {
                 setAttributes({ extraAttributes: value });
               }}
-              label={__("Extra attributes", "rekai")}
-              help={__("Add extra attributes here.", "rekai")}
+              label={__("Extra attributes", "rek-ai")}
+              help={__("Add extra attributes here.", "rek-ai")}
             />
           </PanelBody>
         </InspectorControls>
         {isQna && (
           <InspectorAdvancedControls>
             <RadioControl
-              label={__("Q&A Rendering", "rekai")}
+              label={__("Q&A Rendering", "rek-ai")}
               selected={qnaRenderMode}
               options={[
-                { value: "default", label: __("Default", "rekai") },
-                { value: "server", label: __("Server-Side", "rekai") },
-                { value: "client", label: __("Client-Side", "rekai") },
+                { value: "default", label: __("Default", "rek-ai") },
+                { value: "server", label: __("Server-Side", "rek-ai") },
+                { value: "client", label: __("Client-Side", "rek-ai") },
               ]}
               onChange={(value) => setAttributes({ qnaRenderMode: value })}
               help={__(
                 '"Default" follows the site-wide setting under Rek.ai Settings → Advanced.',
-                "rekai",
+                "rek-ai",
               )}
             />
           </InspectorAdvancedControls>
@@ -358,13 +356,13 @@ function renderStyleHandler(attributes, setAttributes) {
   return (
     <div>
       <SelectControl
-        label={__("Render Style", "rekai")}
+        label={__("Render Style", "rek-ai")}
         value={renderStyle}
         options={[
-          { label: __("Pills", "rekai"), value: "pills" },
-          { label: __("List", "rekai"), value: "list" },
+          { label: __("Pills", "rek-ai"), value: "pills" },
+          { label: __("List", "rek-ai"), value: "list" },
           {
-            label: __("Advanced", "rekai"),
+            label: __("Advanced", "rek-ai"),
             value: "advanced",
           },
         ]}
@@ -374,7 +372,7 @@ function renderStyleHandler(attributes, setAttributes) {
       />
       {renderStyle === "list" && (
         <TextControl
-          label={__("Number of Columns", "rekai")}
+          label={__("Number of Columns", "rek-ai")}
           type="number"
           onChange={(newValue) => {
             setAttributes({ listCols: limitValue(newValue, 1, 3) });
@@ -388,7 +386,7 @@ function renderStyleHandler(attributes, setAttributes) {
       )}
       {renderStyle === "advanced" && (
         <TextControl
-          label={__("Number of Columns", "rekai")}
+          label={__("Number of Columns", "rek-ai")}
           type="number"
           onChange={(newValue) => {
             setAttributes({ cols: limitValue(newValue, 1, 3) });
@@ -402,29 +400,27 @@ function renderStyleHandler(attributes, setAttributes) {
       )}
       {renderStyle === "advanced" && (
         <ToggleControl
-          label={__("Show Image", "rekai")}
+          label={__("Show Image", "rek-ai")}
           checked={showImage}
           onChange={(newValue) => {
             setAttributes({ showImage: newValue });
           }}
-          __next40pxDefaultSize
           __nextHasNoMarginBottom
         />
       )}
       {renderStyle === "advanced" && (
         <ToggleControl
-          label={__("Show Ingress", "rekai")}
+          label={__("Show Ingress", "rek-ai")}
           checked={showIngress}
           onChange={(newValue) => {
             setAttributes({ showIngress: newValue });
           }}
-          __next40pxDefaultSize
           __nextHasNoMarginBottom
         />
       )}
       {renderStyle === "advanced" && (
         <TextControl
-          label={__("Ingress Max Length", "rekai")}
+          label={__("Ingress Max Length", "rek-ai")}
           type="number"
           value={ingressMaxLength}
           onChange={(newValue) => {

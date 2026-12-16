@@ -111,4 +111,12 @@ final class ShortcodeTest extends TestCase {
 
 		self::assertSame( '<div class="rek-prediction--ssr"></div>', qna( '' ) );
 	}
+
+	public function test_qna_render_mode_can_be_overridden_per_shortcode(): void {
+		// The site-wide setting says server, but the shortcode asks for client-side rendering.
+		$this->stub_options( array( 'rekai_qna_render_mode' => 'server' ) );
+		Functions\expect( 'wp_remote_get' )->never();
+
+		self::assertStringContainsString( 'class="rek-prediction"', qna( array( 'qnarendermode' => 'client' ) ) );
+	}
 }

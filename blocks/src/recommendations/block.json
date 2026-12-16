@@ -119,7 +119,7 @@
       "enum": ["default", "server", "client"]
     }
   },
-  "textdomain": "rekai",
+  "textdomain": "rek-ai",
   "editorScript": "file:./index.js",
   "editorStyle": "file:./index.css",
   "style": "file:./style-index.css",

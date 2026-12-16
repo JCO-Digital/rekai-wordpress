@@ -39,7 +39,7 @@ add_action(
 
 // Add filter to add settings link to plugin page.
 add_filter(
-	'plugin_action_links_rek-ai/rek-ai.php',
+	'plugin_action_links_' . plugin_basename( REKAI_PLUGIN_PATH . '/rek-ai.php' ),
 	array(
 		OptionsPage::get_instance(),
 		'settings_link',

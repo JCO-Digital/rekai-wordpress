@@ -8,7 +8,7 @@ export default function usePosts(
   setSubTreeTokenValue,
   setExcludeTreeTokenValue,
 ) {
-  const url = "/?rest_route=/rekai/v1/posts";
+  const url = "/rekai/v1/posts";
   const [postList, setPostList] = useState([]);
   const hasFetchedRef = useRef(false);
 

@@ -8,7 +8,7 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
-$input_size        = $rek_size ?? '20';
+$input_size = $rek_size ?? '20';
 
 ?>
 <input

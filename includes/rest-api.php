@@ -60,9 +60,12 @@ function get_posts(): WP_REST_Response {
 		}
 	}
 
+	// Every published post is listed, since the block editor's token fields pick from the
+	// full list. Skip loading post meta, which the titles and permalinks don't need.
 	$args = array(
-		'post_type'      => $types,
-		'posts_per_page' => -1,
+		'post_type'              => $types,
+		'posts_per_page'         => -1,
+		'update_post_meta_cache' => false,
 	);
 	foreach ( \get_posts( $args ) as $post ) {
 		$results[] = array(

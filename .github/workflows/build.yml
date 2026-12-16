@@ -3,24 +3,31 @@ on:
     tags:
       - "v*"
 
+# Actions are pinned to commits (version in the comment): this job holds the SVN
+# credentials and the dist repo deploy key.
+permissions:
+  contents: write # Creating the GitHub release.
+
 jobs:
   build:
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: 20
+          persist-credentials: false
 
-      - uses: pnpm/action-setup@v2
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Get pnpm store directory
         shell: bash
         run: |
           echo "STORE_PATH=$(pnpm store path --silent)" >> $GITHUB_ENV
 
-      - uses: actions/cache@v4
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         name: Setup pnpm cache
         with:
           path: ${{ env.STORE_PATH }}
@@ -29,7 +36,7 @@ jobs:
             ${{ runner.os }}-pnpm-store-
 
       - name: Setup PHP with tools
-        uses: shivammathur/setup-php@v2
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: 8.2
           tools: composer:2
@@ -38,7 +45,7 @@ jobs:
         run: make release
 
       - name: Create GitHub release
-        uses: ncipollo/release-action@v1
+        uses: ncipollo/release-action@339a81892b84b4eeb0f6e744e4574d79d0d9b8dd # v1.21.0
         with:
           artifacts: "build/rek-ai.zip"
           prerelease: ${{ contains(github.ref_name, '-') }}
@@ -50,7 +57,7 @@ jobs:
       - name: WordPress Plugin Deploy
         id: deploy
         if: ${{ !contains(github.ref_name, '-') }}
-        uses: 10up/action-wordpress-plugin-deploy@stable
+        uses: 10up/action-wordpress-plugin-deploy@54bd289b8525fd23a5c365ec369185f2966529c2 # 2.3.0
         with:
           generate-zip: false
         env:
@@ -61,7 +68,7 @@ jobs:
 
       - name: Deploy
         if: ${{ !contains(github.ref_name, '-') }}
-        uses: s0/git-publish-subdir-action@v2.6.0
+        uses: s0/git-publish-subdir-action@92faf786f11dfa44fc366ac3eb274d193ca1af7e # v2.6.0
         env:
           REPO: git@github.com:jco-digital/rekai-wordpress-dist.git
           BRANCH: main

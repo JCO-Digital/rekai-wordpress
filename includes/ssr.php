@@ -136,23 +136,22 @@ function fetch_qna_predictions( int $post_id, array $attributes ): ?array {
 		return null;
 	}
 
-	// Including rekai_use_mock_data in the key (rather than just $attributes) means flipping
-	// that setting busts the cache immediately instead of waiting out the TTL - it's read
-	// again, unhashed, in handle_testing_mode() on a cache miss to build the actual request.
-	// The "mock=0"/"mock=1" marker is deliberately non-empty in both states: appending the
-	// raw option value directly would make the "off" key identical to a plain md5($attributes)
-	// hash (an empty string appended is a no-op), colliding with - and resurrecting - stale
-	// cache entries from before this per-setting key existed at all.
-	$mock_marker = 'mock=' . ( '1' === get_option( 'rekai_use_mock_data' ) ? '1' : '0' );
-	$cache_key   = 'rekai_qna_ssr_' . $post_id . '_' . md5( wp_json_encode( $attributes ) . $mock_marker );
-	$cached      = get_transient( $cache_key );
+	$args     = build_predict_query_args( $attributes, $post_id );
+	$base_url = get_predict_base_url() . '/predict';
+
+	// Key the cache on the request itself (without the secret), so anything that changes the
+	// request fetches fresh data instead of waiting out the TTL: the project ID, the page's
+	// permalink, the mock data setting, the predict domain or the block's own settings.
+	$request_args = $args;
+	unset( $request_args['secret'] );
+	$cache_key = 'rekai_qna_ssr_' . $post_id . '_' . md5( $base_url . '?' . wp_json_encode( $request_args ) );
+	$cached    = get_transient( $cache_key );
 	if ( is_array( $cached ) ) {
 		// Cached result, empty on a prior failure or a genuine zero-prediction response.
 		return empty( $cached ) ? null : $cached;
 	}
 
-	$args = build_predict_query_args( $attributes, $post_id );
-	$url  = add_query_arg( $args, get_predict_base_url() . '/predict' );
+	$url = add_query_arg( $args, $base_url );
 
 	$response = wp_remote_get(
 		$url,
