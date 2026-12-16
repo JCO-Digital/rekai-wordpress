@@ -12,6 +12,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 use Rekai\Singleton;
+use function Rekai\find_embed_code_url;
+use function Rekai\get_rekai_allowed_domains;
+use function Rekai\replace_retired_rekai_domain;
 use function Rekai\render_checkbox_field;
 use function Rekai\render_number_field;
 use function Rekai\render_secret_field;
@@ -186,7 +189,7 @@ class OptionsPage extends Singleton {
 			array(
 				'id'          => 'rekai_embed_code',
 				'value'       => get_option( 'rekai_embed_code', '' ),
-				'placeholder' => __( 'https://static.rekai.se/XXXXXXXX.js', 'rek-ai' ),
+				'placeholder' => __( 'https://static.rekai.eu/XXXXXXXX.js', 'rek-ai' ),
 				'size'        => '40',
 				'help'        => array(
 					__( 'The embed code can be found in your dashboard,', 'rek-ai' ),
@@ -753,22 +756,39 @@ class OptionsPage extends Singleton {
 	 *
 	 * Accepts either:
 	 * - Just the hex code (e.g. '1234abcd')
-	 * - Full URL (e.g. 'https://static.rekai.se/1234abcd.js')
+	 * - A full URL on an allowed Rek.ai domain (e.g. 'https://static.rekai.eu/1234abcd.js'),
+	 *   or text containing one, such as the <script> tag from the Rek.ai dashboard.
 	 *
-	 * Will convert hex codes to full URLs and validate full URLs match expected format.
-	 * Returns empty string if input is invalid.
+	 * Converts hex codes to full URLs, and URLs on the retired rekai.fi domain to rekai.eu. An empty input clears the setting; any other input
+	 * that doesn't match is rejected with a settings error and the saved value is kept.
 	 *
-	 * @param string $input The embed code to sanitize.
-	 * @return string The sanitized embed code URL or empty string if invalid.
+	 * @param mixed $input The embed code to sanitize.
+	 * @return string The sanitized embed code URL, or the previous value if invalid.
 	 */
-	public function sanitize_embed_code( string $input ): string {
-		if ( preg_match( '/^[0-9a-f]{4,}$/', $input, $matches ) ) {
-			return 'https://static.rekai.se/' . $matches[0] . '.js';
+	public function sanitize_embed_code( $input ): string {
+		$input = trim( is_string( $input ) ? $input : '' );
+		if ( '' === $input ) {
+			return '';
 		}
-		if ( preg_match( '/https:\/\/[^\/]+\/[0-9a-f]{4,}\.js/', $input, $matches ) ) {
-			return esc_url( $matches[0] );
+		if ( preg_match( '/^[0-9a-f]{4,}$/i', $input ) ) {
+			return 'https://static.rekai.eu/' . $input . '.js';
 		}
-		return '';
+		$url = find_embed_code_url( replace_retired_rekai_domain( $input ) );
+		if ( null !== $url ) {
+			return $url;
+		}
+
+		add_settings_error(
+			'rekai_embed_code',
+			'rekai_invalid_embed_code',
+			sprintf(
+				/* translators: %s: Comma-separated list of allowed domains. */
+				__( 'The embed code was not saved: it must be a Rek.ai script URL on one of these domains: %s.', 'rek-ai' ),
+				implode( ', ', get_rekai_allowed_domains() )
+			)
+		);
+		$previous = get_option( 'rekai_embed_code', '' );
+		return is_string( $previous ) ? $previous : '';
 	}
 
 	/**

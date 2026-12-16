@@ -19,6 +19,7 @@ use Rekai\Scripts\RekaiMain;
 add_action(
 	'plugins_loaded',
 	static function () {
+		migrate_embed_code_domain();
 		OptionsPage::get_instance();
 		RekaiMain::get_instance();
 		RekaiAutocomplete::get_instance();

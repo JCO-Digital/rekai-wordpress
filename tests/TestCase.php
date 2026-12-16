@@ -27,6 +27,9 @@ abstract class TestCase extends PHPUnitTestCase {
 	 * Tears down Brain Monkey after each test.
 	 */
 	protected function tearDown(): void {
+		// Count Mockery expectations (e.g. expect( 'update_option' )->never()) as assertions,
+		// so tests that only check calls aren't reported as risky.
+		$this->addToAssertionCount( \Mockery::getContainer()->mockery_getExpectationCount() );
 		Monkey\tearDown();
 		parent::tearDown();
 	}
