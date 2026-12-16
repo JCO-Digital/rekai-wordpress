@@ -42,9 +42,9 @@ class OptionsPage extends Singleton {
 		'rekai_autocomplete_navigate_on_click',
 		'rekai_autocomplete_usecurrentlang',
 		'rekai_test_mode',
+		'rekai_credentials_logged_in_only',
 		'rekai_use_mock_data',
 		'rekai_project_id',
-		'rekai_secret_key',
 		'rekai_qna_render_mode',
 		'rekai_consent_mode',
 	);
@@ -297,7 +297,23 @@ class OptionsPage extends Singleton {
 				'id'          => 'rekai_test_mode',
 				'value'       => get_option( 'rekai_test_mode', '' ),
 				'placeholder' => __( 'Test Mode', 'rek-ai' ),
-				'help'        => __( 'Enables test mode. This will not send any data to Rek.ai.', 'rek-ai' ),
+				'help'        => __( 'Enables test mode. This will not send any data to Rek.ai. Always on outside production (environment types local, development and staging).', 'rek-ai' ),
+			)
+		);
+	}
+
+	/**
+	 * Renders the Send project ID and secret key only to logged-in users field.
+	 *
+	 * @return void
+	 */
+	final public function render_credentials_logged_in_only_field(): void {
+		render_checkbox_field(
+			array(
+				'id'          => 'rekai_credentials_logged_in_only',
+				'value'       => get_option( 'rekai_credentials_logged_in_only', '1' ),
+				'placeholder' => __( 'Send project ID and secret key only to logged-in users', 'rek-ai' ),
+				'help'        => __( 'In test mode, only add the project ID and secret key to pages for logged-in users. Other visitors only get results if this site is in Allowed domains in the Rek.ai dashboard.', 'rek-ai' ),
 			)
 		);
 	}
@@ -412,6 +428,12 @@ class OptionsPage extends Singleton {
 		if ( isset( $_GET['page'] ) && 'rekai-settings' == $_GET['page'] ) {
 			wp_enqueue_style( 'rekai-admin' );
 			wp_enqueue_script( 'rekai-backend' );
+			// Sites outside production are always in test mode, whatever the setting says.
+			wp_add_inline_script(
+				'rekai-backend',
+				'window.rekaiAdmin = ' . wp_json_encode( array( 'alwaysTestMode' => 'production' !== wp_get_environment_type() ) ) . ';',
+				'before'
+			);
 		}
 	}
 
@@ -619,6 +641,19 @@ class OptionsPage extends Singleton {
 			array( $this, 'render_test_mode_field' ),
 			array(
 				'label_for' => 'rekai_test_mode',
+				'type'      => 'bool',
+			)
+		);
+
+		$this->register_field(
+			$page,
+			$section,
+			'rekai_credentials_logged_in_only',
+			__( 'Send project ID and secret key only to logged-in users', 'rek-ai' ),
+			'boolval',
+			array( $this, 'render_credentials_logged_in_only_field' ),
+			array(
+				'label_for' => 'rekai_credentials_logged_in_only',
 				'type'      => 'bool',
 			)
 		);

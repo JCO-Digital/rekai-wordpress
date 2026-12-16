@@ -46,13 +46,16 @@ abstract class RekaiBase extends Singleton {
 	/**
 	 * Returns a boolean whether the scripts/assets should be loaded.
 	 *
+	 * Test mode without a project ID and secret key doesn't stop loading: Rek.ai also works
+	 * in test mode when the site is in Allowed domains in the Rek.ai dashboard, which the
+	 * plugin can't check. See is_incomplete_test_mode() for the admin warning.
+	 *
 	 * @return bool Whether the scripts/assets should be loaded.
 	 */
 	public function should_load(): bool {
 		if (
 			get_option( 'rekai_is_enabled' ) !== '1'
 			|| ! is_embed_code_url( get_option( 'rekai_embed_code' ) )
-			|| $this->is_incomplete_test_mode()
 		) {
 			return false;
 		}
@@ -61,22 +64,23 @@ abstract class RekaiBase extends Singleton {
 	}
 
 	/**
-	 * Checks whether the plugin is in test mode.
+	 * Checks whether the plugin is in test mode for the current request.
 	 *
-	 * This is determined by the environment type and the test mode setting.
-	 * If the environment type is not production, the test mode is always true.
-	 * Otherwise, the test mode is determined by the test mode setting.
+	 * Every environment except production (local, development, staging) is always in test
+	 * mode, so its visits never count in the live site's statistics. On production, test
+	 * mode follows the "Test Mode" setting. Test
+	 * mode applies to every visitor: no visits are recorded. Whether the project ID and
+	 * secret key are added to pages is decided separately, see should_send_credentials().
 	 *
-	 * However, it can be overridden by the `rekai_override_test_mode` filter.
+	 * It can be overridden with the `rekai_override_test_mode` filter.
 	 *
 	 * @return bool
 	 */
-	public function get_test_mode(): mixed {
-		if ( wp_get_environment_type() !== 'production' ) {
-			$is_test = true;
-		} else {
-			$is_test = get_option( 'rekai_test_mode' ) === '1';
-		}
+	public function get_test_mode(): bool {
+		$environment_type = wp_get_environment_type();
+		$setting          = get_option( 'rekai_test_mode' ) === '1';
+
+		$is_test = 'production' !== $environment_type || $setting;
 
 		/**
 		 * Filters whether to override the test mode.
@@ -87,32 +91,60 @@ abstract class RekaiBase extends Singleton {
 		 *
 		 * @since 0.1.0
 		 */
-		return apply_filters( 'rekai_override_test_mode', $is_test, wp_get_environment_type(), get_option( 'rekai_test_mode' ) === '1' );
+		return (bool) apply_filters( 'rekai_override_test_mode', $is_test, $environment_type, $setting );
+	}
+
+	/**
+	 * Checks whether the project ID and secret key should be added to the page.
+	 *
+	 * Only in test mode, only when both are set, and, while "Send project ID and secret key
+	 * only to logged-in users" is on (the default), only for logged-in users. Other visitors
+	 * don't need them when the site is in Allowed domains in the Rek.ai dashboard.
+	 *
+	 * @return bool
+	 */
+	public function should_send_credentials(): bool {
+		if ( ! $this->get_test_mode() || ! self::has_credentials() ) {
+			return false;
+		}
+		return ! self::is_credentials_logged_in_only() || is_user_logged_in();
+	}
+
+	/**
+	 * Checks whether the credentials are only sent to logged-in users. On unless turned off.
+	 *
+	 * @return bool
+	 */
+	public static function is_credentials_logged_in_only(): bool {
+		return get_option( 'rekai_credentials_logged_in_only', '1' ) === '1';
 	}
 
 	/**
 	 * Checks whether the plugin is in test mode but the project ID or secret key is missing.
 	 *
+	 * Rek.ai only accepts requests from domains in Allowed domains in its dashboard, unless
+	 * the project ID and secret key are sent with them. A staging or development site works
+	 * either way; localhost can't be added to Allowed domains, so it needs both. The plugin
+	 * can't tell whether the site is in Allowed domains, so this is only used to warn.
+	 *
+	 * @see https://docs.rek.ai/advanced/testinadevelopmentenvironment
+	 *
 	 * @return bool
 	 */
 	public function is_incomplete_test_mode(): bool {
 		if ( ! $this->get_test_mode() ) {
-			// Not in test mode.
 			return false;
 		}
-		if ( in_array( wp_get_environment_type(), array( 'production', 'local' ), true ) ) {
-			// Allow test mode without id / secret for local and production, since it probably works there.
-			return false;
-		}
-		if ( empty( get_option( 'rekai_project_id', '' ) ) ) {
-			// Invalid without ID.
-			return true;
-		}
-		if ( empty( get_option( 'rekai_secret_key', '' ) ) ) {
-			// Invalid without secret.
-			return true;
-		}
-		return false;
+		return ! self::has_credentials();
+	}
+
+	/**
+	 * Checks whether both the project ID and secret key are set.
+	 *
+	 * @return bool
+	 */
+	public static function has_credentials(): bool {
+		return ! empty( get_option( 'rekai_project_id', '' ) ) && ! empty( get_option( 'rekai_secret_key', '' ) );
 	}
 
 	/**

@@ -151,8 +151,8 @@ function handle_path_options( array $attributes, $data = array() ): array {
 /**
  * Handles configuration for test mode settings.
  *
- * Checks if test mode is enabled and adds necessary project ID and secret key
- * to the data array. Also configures mock data if that option is enabled.
+ * Adds the project ID and secret key to the data array when they should be sent (see
+ * RekaiBase::should_send_credentials()). Also configures mock data if that option is enabled.
  *
  * @param array $data Initial data array to populate with test mode settings.
  * @return array Data array with test mode settings if applicable.
@@ -164,18 +164,12 @@ function handle_testing_mode( $data = array() ) {
 		$data['advanced_mockdata'] = 'true';
 	}
 
-	// Check for test mode.
-	if ( ! RekaiMain::get_instance()->get_test_mode() ) {
+	if ( ! RekaiMain::get_instance()->should_send_credentials() ) {
 		return $data;
 	}
 
 	$project_id = get_option( 'rekai_project_id' );
 	$secret_key = get_option( 'rekai_secret_key' );
-
-	// Check that both project id and secret key is set.
-	if ( empty( $project_id ) || empty( $secret_key ) ) {
-		return $data;
-	}
 
 	$data['projectid'] = $project_id;
 	$data['srek']      = $secret_key;

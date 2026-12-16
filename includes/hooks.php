@@ -20,6 +20,7 @@ add_action(
 	'plugins_loaded',
 	static function () {
 		migrate_embed_code_domain();
+		stop_autoloading_secret_key();
 		OptionsPage::get_instance();
 		RekaiMain::get_instance();
 		RekaiAutocomplete::get_instance();
