@@ -109,20 +109,30 @@ final class SsrTest extends TestCase {
 		self::assertSame( 'A competition.', $data['mainEntity'][0]['acceptedAnswer']['text'] );
 	}
 
-	public function test_get_qna_ssr_json_ld_keeps_slashes_escaped_to_prevent_a_script_tag_breakout(): void {
+	public function test_get_qna_ssr_json_ld_cannot_break_out_of_the_script_tag(): void {
 		$this->stub_wp_json_encode();
 
-		$html = get_qna_ssr_json_ld(
+		$question = 'Can you inject </script><script>alert(1)</script> here?';
+		$answer   = 'Or <!--<script> to stop the tag closing? & more';
+		$html     = get_qna_ssr_json_ld(
 			array(
 				array(
-					'question' => 'Can you inject </script><script>alert(1)</script> here?',
-					'answer'   => 'No.',
+					'question' => $question,
+					'answer'   => $answer,
 				),
 			)
 		);
 
-		self::assertStringNotContainsString( '</script><script>alert(1)</script>', $html );
-		self::assertStringContainsString( '<\/script>', $html );
+		$json = substr( $html, strlen( '<script type="application/ld+json">' ), -strlen( '</script>' ) );
+
+		// No "<" or ">" at all inside the tag, so neither "</script>" nor "<!--" can appear.
+		self::assertStringNotContainsString( '<', $json );
+		self::assertStringNotContainsString( '>', $json );
+
+		// The structured data itself is unchanged once decoded.
+		$data = json_decode( $json, true );
+		self::assertSame( $question, $data['mainEntity'][0]['name'] );
+		self::assertSame( $answer, $data['mainEntity'][0]['acceptedAnswer']['text'] );
 	}
 
 	public function test_render_qna_ssr_markup_escapes_question_and_answer_text(): void {

@@ -16,7 +16,7 @@ use Rekai\Scripts\RekaiMain;
 /**
  * Default base URL for the Rek.ai predict API, used when no embed code is configured.
  */
-const REKAI_PREDICT_DEFAULT_URL = 'https://predict.rekai.se';
+const REKAI_PREDICT_DEFAULT_URL = 'https://predict.rekai.eu';
 
 /**
  * Resolves the effective Q&A render mode from a block/shortcode-level override and the
@@ -235,9 +235,13 @@ function get_qna_ssr_json_ld( array $predictions ): string {
 		),
 	);
 
-	// Deliberately not passing JSON_UNESCAPED_SLASHES: keeping "/" escaped as "\/" is what
-	// stops a "</script>" inside a question/answer from breaking out of this script tag.
-	return '<script type="application/ld+json">' . wp_json_encode( $json_ld, JSON_UNESCAPED_UNICODE ) . '</script>';
+	// JSON_HEX_TAG encodes every "<" and ">" as \u003C / \u003E, so no question or answer
+	// text can form "</script>" (closing the tag early) or "<!--" + "<script" (which makes
+	// the HTML parser stop treating "</script>" as the end of the tag, swallowing the rest of
+	// the page). JSON parsers decode them back, so the structured data is unchanged.
+	return '<script type="application/ld+json">' .
+		wp_json_encode( $json_ld, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP ) .
+		'</script>';
 }
 
 /**

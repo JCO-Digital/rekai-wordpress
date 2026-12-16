@@ -23,12 +23,12 @@ function handle_notices(): void {
 	$is_test    = get_option( 'rekai_test_mode' ) === '1';
 	$embed_code = get_option( 'rekai_embed_code' );
 
-	if ( $is_enabled && ( empty( $embed_code ) ) ) {
+	if ( $is_enabled && ! is_embed_code_url( $embed_code ) ) {
 		wp_admin_notice(
 			sprintf(
 				/* translators: 1: Url to the options page. */
 				__(
-					'Rek.ai is enabled, but no embed code is set. Rek.ai will not work until you set a project ID. Configure it <a href="%s">here</a>.',
+					'Rek.ai is enabled, but no valid embed code is set. Rek.ai will not work until you set one. Configure it <a href="%s">here</a>.',
 					'rek-ai'
 				),
 				admin_url( 'admin.php?page=rekai-settings&tab=general' )

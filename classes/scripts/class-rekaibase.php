@@ -13,6 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 use Rekai\Singleton;
 use function Rekai\get_rekai_service_url;
+use function Rekai\is_embed_code_url;
 
 /**
  * Rek.ai base class for script loading.
@@ -26,7 +27,7 @@ abstract class RekaiBase extends Singleton {
 	 *
 	 * @var string
 	 */
-	const DEFAULT_URL = 'https://static.rekai.se';
+	const DEFAULT_URL = 'https://static.rekai.eu';
 
 	/**
 	 * Initializes the script loading.
@@ -50,7 +51,7 @@ abstract class RekaiBase extends Singleton {
 	public function should_load(): bool {
 		if (
 			get_option( 'rekai_is_enabled' ) !== '1'
-			|| empty( get_option( 'rekai_embed_code' ) )
+			|| ! is_embed_code_url( get_option( 'rekai_embed_code' ) )
 			|| $this->is_incomplete_test_mode()
 		) {
 			return false;

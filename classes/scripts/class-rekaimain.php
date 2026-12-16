@@ -12,6 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 use Rekai\Scripts\RekaiBase;
+use function Rekai\is_embed_code_url;
 
 /**
  * Handles the Rek.ai scripts.
@@ -30,10 +31,7 @@ class RekaiMain extends RekaiBase {
 			return;
 		}
 		$embed_code = get_option( 'rekai_embed_code' );
-		if ( empty( $embed_code ) ) {
-			return;
-		}
-		if ( ! filter_var( $embed_code, FILTER_VALIDATE_URL ) || ! str_starts_with( $embed_code, 'https://' ) ) {
+		if ( ! is_embed_code_url( $embed_code ) ) {
 			return;
 		}
 
