@@ -16,15 +16,14 @@ use function Rekai\fetch_qna_predictions;
 use function Rekai\fetch_qna_ssr_html;
 use function Rekai\get_current_page_subtree;
 use function Rekai\get_qna_ssr_json_ld;
-use function Rekai\get_qna_ssr_style_tag;
+use function Rekai\get_qna_ssr_css;
 use function Rekai\render_qna_ssr_markup;
 use function Rekai\resolve_qna_render_mode;
 
 /**
- * Runs every test in its own process: several functions under test (get_qna_ssr_style_tag's
- * "once per request" static flag, and the RekaiMain singleton reached via
- * build_predict_query_args()) rely on process-lifetime state that must start fresh per test,
- * not just per Brain Monkey setUp()/tearDown() cycle.
+ * Runs every test in its own process: the RekaiMain singleton reached via
+ * build_predict_query_args() and fetch_qna_ssr_html() is process-lifetime state that must
+ * start fresh per test, not just per Brain Monkey setUp()/tearDown() cycle.
  */
 #[RunTestsInSeparateProcesses]
 final class SsrTest extends TestCase {
@@ -128,6 +127,7 @@ final class SsrTest extends TestCase {
 
 	public function test_render_qna_ssr_markup_escapes_question_and_answer_text(): void {
 		$this->stub_wp_json_encode();
+		$this->stub_style_functions();
 		Functions\when( 'esc_html' )->alias(
 			static fn( $text ) => htmlspecialchars( (string) $text, ENT_QUOTES )
 		);
@@ -148,6 +148,7 @@ final class SsrTest extends TestCase {
 
 	public function test_render_qna_ssr_markup_skips_predictions_missing_a_question_or_answer(): void {
 		$this->stub_wp_json_encode();
+		$this->stub_style_functions();
 		Functions\when( 'esc_html' )->alias( static fn( $text ) => htmlspecialchars( (string) $text, ENT_QUOTES ) );
 
 		$html = render_qna_ssr_markup(
@@ -170,12 +171,29 @@ final class SsrTest extends TestCase {
 		self::assertSame( '', render_qna_ssr_markup( array() ) );
 	}
 
-	public function test_get_qna_ssr_style_tag_is_only_printed_once_per_request(): void {
-		$first  = get_qna_ssr_style_tag();
-		$second = get_qna_ssr_style_tag();
+	public function test_render_qna_ssr_markup_enqueues_the_style_instead_of_printing_it_inline(): void {
+		$this->stub_wp_json_encode();
+		Functions\when( 'esc_html' )->alias( static fn( $text ) => htmlspecialchars( (string) $text, ENT_QUOTES ) );
+		Functions\when( 'wp_style_is' )->justReturn( false );
+		Functions\expect( 'wp_register_style' )->once()->with( 'rekai-qna-ssr', false, array(), REKAI_PLUGIN_VERSION );
+		Functions\expect( 'wp_add_inline_style' )->once()->with( 'rekai-qna-ssr', get_qna_ssr_css() );
+		Functions\expect( 'wp_enqueue_style' )->twice()->with( 'rekai-qna-ssr' );
 
-		self::assertStringContainsString( '.rekai-qna-ssr-list', $first );
-		self::assertSame( '', $second );
+		$predictions = array(
+			array(
+				'question' => 'Q',
+				'answer'   => 'A',
+			),
+		);
+		$first       = render_qna_ssr_markup( $predictions );
+
+		// Once registered, a second render (e.g. after an earlier, discarded render) must
+		// enqueue again without re-registering.
+		Functions\when( 'wp_style_is' )->justReturn( true );
+		$second = render_qna_ssr_markup( $predictions );
+
+		self::assertStringNotContainsString( '<style', $first );
+		self::assertSame( $first, $second );
 	}
 
 	public function test_build_predict_query_args_uses_p_not_projectid_and_defaults_to_a_page_scoped_subtree(): void {
@@ -428,6 +446,59 @@ final class SsrTest extends TestCase {
 	public function test_fetch_qna_ssr_html_returns_null_when_there_are_no_predictions_to_render(): void {
 		$this->stub_options( array() );
 		self::assertNull( fetch_qna_ssr_html( 1, array( 'blockType' => 'qna' ) ) );
+	}
+
+	public function test_fetch_qna_ssr_html_does_not_fetch_when_rekai_is_disabled(): void {
+		$this->stub_options(
+			array(
+				'rekai_is_enabled' => '',
+				'rekai_embed_code' => 'https://static.rekai.se/abcd1234.js',
+				'rekai_project_id' => '14231580',
+				'rekai_secret_key' => 'a-secret',
+			)
+		);
+		Functions\when( 'add_action' )->justReturn( true );
+		Functions\expect( 'get_transient' )->never();
+		Functions\expect( 'wp_remote_get' )->never();
+
+		self::assertNull( fetch_qna_ssr_html( 1, array( 'blockType' => 'qna' ) ) );
+	}
+
+	public function test_fetch_qna_ssr_html_renders_when_rekai_is_enabled(): void {
+		$this->stub_options(
+			array(
+				'rekai_is_enabled' => '1',
+				'rekai_embed_code' => 'https://static.rekai.se/abcd1234.js',
+				'rekai_project_id' => '14231580',
+				'rekai_secret_key' => 'a-secret',
+			)
+		);
+		Functions\when( 'add_action' )->justReturn( true );
+		Functions\when( 'wp_get_environment_type' )->justReturn( 'production' );
+		Functions\when( 'apply_filters' )->alias( static fn( $tag, $value ) => $value );
+		Functions\when( 'esc_html' )->alias( static fn( $text ) => htmlspecialchars( (string) $text, ENT_QUOTES ) );
+		$this->stub_wp_json_encode();
+		$this->stub_style_functions();
+		Functions\when( 'get_transient' )->justReturn(
+			array(
+				array(
+					'question' => 'Q',
+					'answer'   => 'A',
+				),
+			)
+		);
+
+		self::assertStringContainsString( 'rekai-qna-ssr-list', (string) fetch_qna_ssr_html( 1, array( 'blockType' => 'qna' ) ) );
+	}
+
+	/**
+	 * Stubs the WordPress style API used by enqueue_qna_ssr_style().
+	 */
+	private function stub_style_functions(): void {
+		Functions\when( 'wp_style_is' )->justReturn( false );
+		Functions\when( 'wp_register_style' )->justReturn( true );
+		Functions\when( 'wp_add_inline_style' )->justReturn( true );
+		Functions\when( 'wp_enqueue_style' )->justReturn( null );
 	}
 
 	/**

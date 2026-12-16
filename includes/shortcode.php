@@ -12,13 +12,74 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
+ * Normalizes shortcode attributes into the block attribute format.
+ *
+ * WordPress passes an empty string (not an array) when a shortcode has no attributes, and
+ * lowercases every attribute name, while the shared attribute helpers expect the block's
+ * camelCase names (e.g. "nrOfHits"). This maps known names back to their block casing and
+ * converts boolean flags from their "true"/"false" string form.
+ *
+ * @param array|string $atts Raw shortcode attributes, as passed by WordPress.
+ * @return array Attributes keyed by their block attribute names.
+ */
+function normalize_shortcode_atts( $atts ): array {
+	if ( ! is_array( $atts ) ) {
+		return array();
+	}
+
+	$known    = array(
+		'blockType',
+		'nrOfHits',
+		'headerHeadingLevel',
+		'headerText',
+		'showHeader',
+		'pathOption',
+		'rootPathLevel',
+		'limitations',
+		'renderStyle',
+		'listCols',
+		'cols',
+		'showImage',
+		'fallbackImgSrc',
+		'showIngress',
+		'ingressMaxLength',
+		'showLangs',
+		'allowedLangs',
+		'tags',
+		'subTree',
+		'excludeTree',
+		'extraAttributes',
+		'qnaRenderMode',
+	);
+	$booleans = array( 'showHeader', 'showImage', 'showIngress', 'showLangs' );
+	$lookup   = array_combine( array_map( 'strtolower', $known ), $known );
+
+	$normalized = array();
+	foreach ( $atts as $key => $value ) {
+		// Valueless attributes (e.g. [rekai-prediction foo]) get numeric keys; nothing uses them.
+		if ( is_int( $key ) ) {
+			continue;
+		}
+		$key = $lookup[ strtolower( $key ) ] ?? $key;
+		if ( in_array( $key, $booleans, true ) ) {
+			$value = filter_var( $value, FILTER_VALIDATE_BOOLEAN );
+		}
+		$normalized[ $key ] = $value;
+	}
+
+	return $normalized;
+}
+
+/**
  * Generates and returns a prediction shortcode. It passes the shortcode attributes to the HTML
  * element as data attributes.
  *
- * @param array $atts Shortcode attributes.
+ * @param array|string $atts Shortcode attributes.
  * @return string Generated HTML for embed.
  */
 function prediction( $atts ) {
+	// Same default as the block's blockType attribute.
+	$atts = normalize_shortcode_atts( $atts ) + array( 'blockType' => 'recommendations' );
 
 	$dataset = generate_data_attributes( $atts );
 
@@ -31,10 +92,11 @@ add_shortcode( 'rekai-prediction', '\Rekai\prediction' );
 /**
  * Generates and returns a questions and answers shortcode.
  *
- * @param array $atts Shortcode attributes.
+ * @param array|string $atts Shortcode attributes.
  * @return string Generated HTML for embed.
  */
 function qna( $atts ) {
+	$atts               = normalize_shortcode_atts( $atts );
 	$atts['entitytype'] = 'rekai-qna';
 	$atts['blockType']  = 'qna';
 

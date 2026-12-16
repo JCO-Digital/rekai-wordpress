@@ -50,7 +50,7 @@ function generate_data_attributes_raw( $attributes ) {
 	switch ( $attributes['blockType'] ?? '' ) {
 		case 'recommendations':
 			$passthrough[] = 'renderStyle';
-			switch ( $attributes['renderStyle'] ) {
+			switch ( $attributes['renderStyle'] ?? '' ) {
 				case 'list':
 					$passthrough[] = 'listCols';
 					break;
