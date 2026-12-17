@@ -110,8 +110,10 @@ class RekaiAutocomplete extends RekaiBase {
 
 		if ( $is_test ) {
 			$options['params']['advanced_mockdata'] = get_option( 'rekai_use_mock_data' ) === '1';
-			$options['projectid']                   = get_option( 'rekai_project_id' ) ?? '';
-			$options['srek']                        = get_option( 'rekai_secret_key' ) ?? '';
+			if ( $this->should_send_credentials() ) {
+				$options['projectid'] = get_option( 'rekai_project_id' );
+				$options['srek']      = get_option( 'rekai_secret_key' );
+			}
 		}
 
 		$options['params']['nrofhits'] = (int) get_option( 'rekai_autocomplete_nrofhits', 10 );

@@ -263,3 +263,21 @@ function migrate_embed_code_domain(): void {
 		update_option( 'rekai_embed_code', $migrated );
 	}
 }
+
+/**
+ * Stops autoloading the secret key.
+ *
+ * Earlier versions autoloaded it on every request, although only test mode and
+ * server-side Q&A rendering use it. Runs on every request but is cheap: the autoloaded
+ * options are already in memory, and it only writes once.
+ *
+ * @return void
+ */
+function stop_autoloading_secret_key(): void {
+	if ( ! function_exists( 'wp_set_option_autoload' ) ) {
+		return;
+	}
+	if ( array_key_exists( 'rekai_secret_key', wp_load_alloptions() ) ) {
+		wp_set_option_autoload( 'rekai_secret_key', false );
+	}
+}

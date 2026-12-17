@@ -45,12 +45,13 @@ function handle_notices(): void {
 	}
 
 	$rekai = RekaiMain::get_instance();
-	if ( $is_enabled && $rekai->is_incomplete_test_mode() ) {
+	// Not on production: the live site is in Allowed domains, so it works without them.
+	if ( $is_enabled && 'production' !== wp_get_environment_type() && $rekai->is_incomplete_test_mode() ) {
 		wp_admin_notice(
 			sprintf(
 				/* translators: 1: Url to the options page. */
 				__(
-					'Rek.ai is enabled and in test mode, but Project ID or Secret Key is not set. They can be set <a href="%s">here</a>.',
+					'Rek.ai is in test mode, but the Project ID or Secret Key is not set. Rek.ai will only work if this site is in Allowed domains in the Rek.ai dashboard, or if both are set <a href="%s">here</a>. On localhost, both are required, since it can\'t be added to Allowed domains.',
 					'rek-ai'
 				),
 				admin_url( 'admin.php?page=rekai-settings&tab=advanced' )
@@ -61,12 +62,12 @@ function handle_notices(): void {
 		);
 	}
 
-	if ( wp_get_environment_type() !== 'production' && $is_enabled && ! $is_test ) {
+	if ( 'production' !== wp_get_environment_type() && $is_enabled && ! $is_test ) {
 		wp_admin_notice(
 			sprintf(
 				/* translators: 1: Url to the options page. */
 				__(
-					'Rek.ai is enabled, but the WP environment type is not set to production. Rek.ai scripts will load but are set to not send any visitor data. If this is not intended, you can override it by following the documentation <a href="%s">here</a>.',
+					'Rek.ai is enabled and the WP environment type is not production, so test mode is on automatically. Rek.ai scripts will load but are set to not send any visitor data. If this is not intended, you can override it by following the documentation <a href="%s">here</a>.',
 					'rek-ai'
 				),
 				admin_url( 'admin.php?page=rekai-settings&tab=docs#overriding-test-mode' )
