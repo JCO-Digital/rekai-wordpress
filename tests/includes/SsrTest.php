@@ -376,12 +376,58 @@ final class SsrTest extends TestCase {
 				'rekai_secret_key' => 'a-secret',
 			)
 		);
+		Functions\when( 'wp_get_environment_type' )->justReturn( 'production' );
+		Functions\when( 'apply_filters' )->alias( static fn( $tag, $value ) => $value );
+		Functions\when( 'add_action' )->justReturn( true );
+		Functions\when( 'get_permalink' )->justReturn( 'https://example.com/fi/grand-one-2024/' );
+		$this->stub_wp_json_encode();
 		Functions\when( 'get_transient' )->justReturn( array( array( 'question' => 'Cached', 'answer' => 'A' ) ) );
 		Functions\expect( 'wp_remote_get' )->never();
 
 		$predictions = fetch_qna_predictions( 1, array( 'blockType' => 'qna' ) );
 
 		self::assertSame( array( array( 'question' => 'Cached', 'answer' => 'A' ) ), $predictions );
+	}
+
+	/**
+	 * Returns the transient key fetch_qna_predictions() reads for the given settings.
+	 *
+	 * @param array  $options   Map of option name to value.
+	 * @param string $permalink The page's permalink.
+	 */
+	private function cache_key_for( array $options, string $permalink ): string {
+		$this->stub_options( $options );
+		Functions\when( 'get_permalink' )->justReturn( $permalink );
+
+		$key = '';
+		Functions\when( 'get_transient' )->alias(
+			static function ( $name ) use ( &$key ) {
+				$key = $name;
+				return array( array( 'question' => 'Q', 'answer' => 'A' ) );
+			}
+		);
+		fetch_qna_predictions( 1, array( 'blockType' => 'qna' ) );
+
+		return $key;
+	}
+
+	public function test_fetch_qna_predictions_cache_key_follows_the_request_but_not_the_secret(): void {
+		Functions\when( 'wp_get_environment_type' )->justReturn( 'production' );
+		Functions\when( 'apply_filters' )->alias( static fn( $tag, $value ) => $value );
+		Functions\when( 'add_action' )->justReturn( true );
+		$this->stub_wp_json_encode();
+
+		$options = array(
+			'rekai_project_id' => '14231580',
+			'rekai_secret_key' => 'a-secret',
+		);
+		$page    = 'https://example.com/fi/grand-one-2024/';
+		$base    = $this->cache_key_for( $options, $page );
+
+		self::assertStringStartsWith( 'rekai_qna_ssr_1_', $base );
+		self::assertNotSame( $base, $this->cache_key_for( array( 'rekai_project_id' => '999' ) + $options, $page ) );
+		self::assertNotSame( $base, $this->cache_key_for( $options, 'https://example.com/fi/renamed-page/' ) );
+		self::assertSame( $base, $this->cache_key_for( array( 'rekai_secret_key' => 'rotated' ) + $options, $page ) );
 	}
 
 	public function test_fetch_qna_predictions_returns_null_and_negative_caches_on_a_network_error(): void {
@@ -487,6 +533,7 @@ final class SsrTest extends TestCase {
 		Functions\when( 'wp_get_environment_type' )->justReturn( 'production' );
 		Functions\when( 'apply_filters' )->alias( static fn( $tag, $value ) => $value );
 		Functions\when( 'esc_html' )->alias( static fn( $text ) => htmlspecialchars( (string) $text, ENT_QUOTES ) );
+		Functions\when( 'get_permalink' )->justReturn( 'https://example.com/fi/grand-one-2024/' );
 		$this->stub_wp_json_encode();
 		$this->stub_style_functions();
 		Functions\when( 'get_transient' )->justReturn(

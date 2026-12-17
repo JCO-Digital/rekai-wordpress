@@ -189,4 +189,14 @@ final class EmbedCodeTest extends TestCase {
 
 		migrate_embed_code_domain();
 	}
+
+	public function test_sanitize_nrofhits_keeps_the_number_between_1_and_100(): void {
+		$page = $this->options_page();
+
+		self::assertSame( 1, $page->sanitize_nrofhits( '0' ) );
+		self::assertSame( 1, $page->sanitize_nrofhits( '-5' ) );
+		self::assertSame( 25, $page->sanitize_nrofhits( '25' ) );
+		self::assertSame( 100, $page->sanitize_nrofhits( '1000' ) );
+		self::assertSame( 1, $page->sanitize_nrofhits( 'abc' ) );
+	}
 }

@@ -116,10 +116,10 @@ function render_radiobuttons_field( array $args = array() ): void {
 	$data = wp_parse_args(
 		$args,
 		array(
-			'id'    => '',
-			'value' => '',
+			'id'      => '',
+			'value'   => '',
 			'options' => array(),
-			'help'  => '',
+			'help'    => '',
 		)
 	);
 	render_template( 'fields/radiobuttons', $data );

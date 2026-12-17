@@ -100,7 +100,7 @@ function qna( $atts ) {
 	$atts['entitytype'] = 'rekai-qna';
 	$atts['blockType']  = 'qna';
 
-	if ( 'server' === resolve_qna_render_mode() ) {
+	if ( 'server' === resolve_qna_render_mode( (string) ( $atts['qnaRenderMode'] ?? 'default' ) ) ) {
 		$post_id = get_the_ID();
 		if ( empty( $post_id ) && isset( $GLOBALS['post']->ID ) ) {
 			$post_id = $GLOBALS['post']->ID;

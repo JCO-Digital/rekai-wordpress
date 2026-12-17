@@ -2,11 +2,6 @@
   "name": "jcodigital/rek-ai",
   "description": "Rek.ai integration for WordPress",
   "type": "wordpress-plugin",
-  "autoload": {
-    "psr-4": {
-      "Rekai\\": "classes/"
-    }
-  },
   "autoload-dev": {
     "psr-4": {
       "Rekai\\Tests\\": "tests/"

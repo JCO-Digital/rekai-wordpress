@@ -187,7 +187,12 @@ function handle_testing_mode( $data = array() ) {
  * Generates a comma-separated string of links based on an array of IDs.
  *
  * This function takes an array of post IDs, retrieves the permalink for each ID,
- * and constructs a string of permalinks separated by commas. The URL is shortened to a relative path.
+ * and constructs a string of permalinks separated by commas. The URL is shortened to a
+ * relative path anchored at the start ("^/path/"). Non-numeric entries, such as the post type
+ * archive paths the block editor offers ("/news/"), are passed through as they are.
+ *
+ * IDs without a permalink (e.g. deleted posts) are skipped: passed through as a bare number,
+ * they would match any URL containing that number.
  *
  * @param string|array $ids An array of post IDs, or a comma-separated string of IDs (e.g. from a shortcode attribute).
  * @return string A comma-separated string of permalinks, or an empty string if input is invalid.
@@ -199,8 +204,15 @@ function generate_subtree( string|array $ids ): string {
 
 	$subtree = array();
 	foreach ( $ids as $id ) {
-		$link      = preg_replace( '|^https?://[^/]+/|', '^/', get_permalink( $id ) );
-		$subtree[] = $link ? $link : $id;
+		if ( ! is_numeric( $id ) ) {
+			$subtree[] = (string) $id;
+			continue;
+		}
+		// get_permalink( 0 ) would return the current post's permalink.
+		$permalink = (int) $id > 0 ? get_permalink( (int) $id ) : false;
+		if ( $permalink ) {
+			$subtree[] = preg_replace( '|^https?://[^/]+/|', '^/', $permalink );
+		}
 	}
 	return implode( ',', $subtree );
 }
@@ -208,12 +220,16 @@ function generate_subtree( string|array $ids ): string {
 /**
  * Handles extra attributes provided by the user, merging or adding them to the existing attributes.
  *
- * This function parses a string of HTML-like attributes, extracts attribute names and values,
- * sanitizes the values, and adds them to the existing array of attributes.  It specially handles
- * `data-subtree` attributes by appending values to any existing `data-subtree` attribute. All
- * other attributes are added or overwritten with the user-supplied value.
+ * This function parses a string of HTML-like attributes in the format `attribute="value"` and
+ * adds them to the existing array of attributes. Attribute names are lowercased, since HTML
+ * treats them case-insensitively. `class` and `data-subtree` values are appended to the
+ * existing value; all other attributes are added or overwritten.
  *
- * It uses a regular expression to find attributes in the format `attribute="value"`.
+ * Skipped: event handlers (`on*`) and attributes that load or link resources, and the project
+ * ID and secret key, which only come from the plugin settings.
+ *
+ * Values are not HTML-escaped here: the caller must escape them when printing, as
+ * get_block_wrapper_attributes() does.
  *
  * Note: The `attributes` array is passed by reference and will be modified directly.
  *
@@ -226,34 +242,49 @@ function handle_extra_attributes(
 	string $attributes_string,
 	array &$attributes
 ): void {
-	// Attribute names that could be used to execute JavaScript or load external resources.
-	$blocked_attributes = array( 'style', 'href', 'src', 'formaction', 'srcdoc', 'action' );
+	$blocked_attributes = array(
+		// Could be used to execute JavaScript or load external resources.
+		'style',
+		'href',
+		'src',
+		'formaction',
+		'srcdoc',
+		'action',
+		// Credentials only come from the plugin settings.
+		'data-projectid',
+		'data-srek',
+	);
 
 	if (
-		preg_match_all(
+		! preg_match_all(
 			'/([a-zA-Z0-9_-]+)="([^"]*)"/',
 			$attributes_string,
 			$attr_array,
 			PREG_SET_ORDER
 		)
 	) {
-		foreach ( $attr_array as $match ) {
-			$attr_name = $match[1];
+		return;
+	}
 
-			if ( str_starts_with( strtolower( $attr_name ), 'on' ) || in_array( strtolower( $attr_name ), $blocked_attributes, true ) ) {
-				continue;
-			}
+	foreach ( $attr_array as $match ) {
+		$attr_name = strtolower( $match[1] );
 
-			$cleaned_value = esc_attr( str_replace( array( '"', "'" ), '', $match[2] ) );
-			$old_value     = $attributes[ $attr_name ] ?? '';
-			switch ( $attr_name ) {
-				case 'data-subtree':
-					$attributes['data-subtree'] = ( empty( $old_value ) ? '' : $old_value . ',' ) . $cleaned_value;
-					break;
-				default:
-					$attributes[ $attr_name ] = $cleaned_value;
-					break;
-			}
+		if ( str_starts_with( $attr_name, 'on' ) || in_array( $attr_name, $blocked_attributes, true ) ) {
+			continue;
+		}
+
+		$value     = str_replace( "'", '', $match[2] );
+		$old_value = (string) ( $attributes[ $attr_name ] ?? '' );
+		switch ( $attr_name ) {
+			case 'class':
+				$attributes['class'] = trim( $old_value . ' ' . $value );
+				break;
+			case 'data-subtree':
+				$attributes['data-subtree'] = ( '' === $old_value ? '' : $old_value . ',' ) . $value;
+				break;
+			default:
+				$attributes[ $attr_name ] = $value;
+				break;
 		}
 	}
 }

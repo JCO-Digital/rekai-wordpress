@@ -32,7 +32,7 @@ abstract class Singleton {
 	 *
 	 * @return void
 	 */
-	public function __clone() {}
+	private function __clone() {}
 
 	/**
 	 * Singletons cannot be unserialized, so we disable serialization.

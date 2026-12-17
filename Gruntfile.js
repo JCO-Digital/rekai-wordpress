@@ -30,6 +30,27 @@ function matchGlobPattern(filepath, pattern) {
   return regex.test(filepath);
 }
 
+/**
+ * Tests if a filepath is excluded by a .distignore entry.
+ *
+ * An entry matches the whole path, a leading directory, or any single path segment, so
+ * "bin" excludes "bin/x" and "a/bin/x" but not "combine.js".
+ * @param {string} filepath - The filepath to test, relative to the plugin root
+ * @param {string} entry - The .distignore entry, e.g. "tests", "*.zip" or ".circleci/config.yml"
+ * @returns {boolean} - Whether the entry excludes the filepath
+ */
+function isDistIgnored(filepath, entry) {
+  const pattern = entry.replace(/^\/+|\/+$/g, "");
+  if (pattern.includes("/")) {
+    return (
+      matchGlobPattern(filepath, pattern) || filepath.startsWith(pattern + "/")
+    );
+  }
+  return filepath
+    .split("/")
+    .some((segment) => matchGlobPattern(segment, pattern));
+}
+
 module.exports = function (grunt) {
   "use strict";
 
@@ -37,7 +58,7 @@ module.exports = function (grunt) {
   const ignoredFiles = distFile
     .split("\n")
     .map((line) => line.trim().replaceAll("\r", ""))
-    .filter((line) => line.length > 0 || line.startsWith("#"));
+    .filter((line) => line.length > 0 && !line.startsWith("#"));
 
   // Project configuration
   grunt.initConfig({
@@ -131,13 +152,10 @@ module.exports = function (grunt) {
               if (grunt.file.isDir(filepath)) {
                 return false;
               }
-              const isIgnored = ignoredFiles.filter((f) => {
-                // Don't zip files that are ignored by .distignore also run a regex
-                const match = matchGlobPattern(filepath, f);
-                return filepath.startsWith(f) || filepath.includes(f) || match;
-              });
-              if (isIgnored.length > 0) return false;
-              return true;
+              // Don't copy files that are ignored by .distignore.
+              return !ignoredFiles.some((entry) =>
+                isDistIgnored(filepath, entry),
+              );
             },
           },
         ],

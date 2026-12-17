@@ -8,10 +8,6 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
-
-use Rekai\Options\OptionsPage;
-
-new OptionsPage();
 ?>
 <div
 	class="wrap">
