@@ -211,8 +211,8 @@ final class TestModeTest extends TestCase {
 
 		$options = $this->autocomplete_options();
 
-		self::assertArrayNotHasKey( 'projectid', $options );
-		self::assertArrayNotHasKey( 'srek', $options );
+		self::assertArrayNotHasKey( 'projectid', $options['params'] );
+		self::assertArrayNotHasKey( 'srek', $options['params'] );
 	}
 
 	public function test_autocomplete_sends_the_credentials_in_test_mode(): void {
@@ -228,8 +228,13 @@ final class TestModeTest extends TestCase {
 
 		$options = $this->autocomplete_options();
 
-		self::assertSame( '14231580', $options['projectid'] );
-		self::assertSame( 'a-secret', $options['srek'] );
+		// The autocomplete addon only sends what is in "params".
+		self::assertSame( '14231580', $options['params']['projectid'] );
+		self::assertSame( 'a-secret', $options['params']['srek'] );
+		self::assertArrayNotHasKey( 'projectid', $options );
+		self::assertArrayNotHasKey( 'srek', $options );
+		// First, so sites' own workarounds that check for this see the fix.
+		self::assertStringContainsString( '"params":{"projectid":"14231580","srek":"a-secret"', json_encode( $options ) );
 	}
 
 	public function test_autocomplete_leaves_out_the_credentials_for_anonymous_visitors(): void {
@@ -243,6 +248,6 @@ final class TestModeTest extends TestCase {
 			false
 		);
 
-		self::assertArrayNotHasKey( 'srek', $this->autocomplete_options() );
+		self::assertArrayNotHasKey( 'srek', $this->autocomplete_options()['params'] );
 	}
 }
