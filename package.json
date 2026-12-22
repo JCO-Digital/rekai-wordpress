@@ -27,26 +27,26 @@
     "wp:reset": "pnpm dlx @wp-playground/cli@latest start --reset --blueprint=.wp/latest-debug.json"
   },
   "devDependencies": {
+    "@playwright/test": "^1.56.1",
     "@svgr/webpack": "^8.1.0",
-    "@wordpress/block-editor": "^14.21.0",
-    "@wordpress/blocks": "^14.15.0",
-    "@wordpress/components": "^29.12.0",
-    "@wordpress/i18n": "^5.26.0",
-    "@wordpress/scripts": "^30.20.0",
-    "concurrently": "^9.2.0",
-    "esbuild": "^0.24.2",
-    "grunt": "~1.6.1",
+    "@wordpress/block-editor": "^20.3.1",
+    "@wordpress/blocks": "^17.4.1",
+    "@wordpress/components": "^45.2.1",
+    "@wordpress/i18n": "^7.4.1",
+    "@wordpress/scripts": "^38.0.1",
+    "concurrently": "^9.2.5",
+    "esbuild": "^0.27.7",
+    "grunt": "~1.6.3",
     "grunt-contrib-copy": "^1.0.0",
     "grunt-wp-i18n": "~1.0.4",
     "grunt-wp-readme-to-markdown": "~2.1.0",
     "grunt-zip": "~1.0.0",
-    "prettier": "^3.6.2",
-    "sass-embedded": "^1.89.2",
+    "prettier": "^3.10.3",
+    "sass-embedded": "^1.109.0",
     "url-loader": "^4.1.1"
   },
   "keywords": [],
   "author": "J&Co Digital Oy <support@jco.fi>",
   "license": "GPL-2.0-or-later",
-  "packageManager": "pnpm@9.12.3+sha512.cce0f9de9c5a7c95bef944169cc5dfe8741abfb145078c0d508b868056848a87c81e626246cb60967cbd7fd29a6c062ef73ff840d96b3c86c40ac92cf4a813ee",
-  "dependencies": {}
+  "packageManager": "pnpm@9.12.3+sha512.cce0f9de9c5a7c95bef944169cc5dfe8741abfb145078c0d508b868056848a87c81e626246cb60967cbd7fd29a6c062ef73ff840d96b3c86c40ac92cf4a813ee"
 }

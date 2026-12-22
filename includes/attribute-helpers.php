@@ -99,7 +99,21 @@ function generate_data_attributes_raw( $attributes ) {
 		}
 	}
 
-	return $data;
+	/**
+	 * Filters the rek.ai parameters of a block or shortcode, before they become data-*
+	 * attributes or, for server-rendered Q&A, query parameters of the predict request.
+	 *
+	 * Keys are rek.ai parameter names, e.g. $data['entitytype'] = 'all'. Server-rendered Q&A
+	 * always replaces projectid and srek with the credentials from the settings.
+	 *
+	 * @param array $data       The rek.ai parameters.
+	 * @param array $attributes The block or shortcode attributes.
+	 *
+	 * @since 1.13.0
+	 */
+	$filtered = apply_filters( 'rekai_data_attributes', $data, $attributes );
+
+	return is_array( $filtered ) ? $filtered : $data;
 }
 
 /**

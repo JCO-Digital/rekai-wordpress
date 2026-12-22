@@ -92,14 +92,44 @@ class RekaiAutocomplete extends RekaiBase {
 			}
 			wp_add_inline_script(
 				$handle,
-				'__rekai.ready(function () {' . $output . '});',
+				self::wrap_start( $output ),
 				'after'
 			);
 		}
 	}
 
 	/**
+	 * Wraps the code that starts the autocomplete so it runs once, when rek.ai is ready.
+	 *
+	 * Uses __rekai.ready() when it is there. ready() only queues the callback, and the queue
+	 * runs once, when rek.ai has loaded: a callback added later never runs. That happens when
+	 * the scripts don't run in order, e.g. with Cookiebot auto-blocking, which re-inserts them
+	 * as async scripts. So as a fallback, once the page has loaded and rekai_autocomplete()
+	 * exists, the code runs anyway if ready() hasn't run it (checked for about 10 seconds).
+	 *
+	 * @param string $code The JavaScript that starts the autocomplete.
+	 *
+	 * @return string The wrapped JavaScript.
+	 */
+	public static function wrap_start( string $code ): string {
+		return '(function (start) {'
+			. 'var started = false, tries = 0;'
+			. 'function run() { if (!started) { started = true; start(); } }'
+			. 'if (window.__rekai && typeof window.__rekai.ready === "function") { window.__rekai.ready(run); }'
+			. '(function poll() {'
+			. 'if (started) { return; }'
+			. 'if (document.readyState === "complete" && typeof window.rekai_autocomplete === "function") { run(); return; }'
+			. 'if (++tries < 100) { setTimeout(poll, 100); }'
+			. '})();'
+			. '})(function () {' . $code . '});';
+	}
+
+	/**
 	 * Handles retrieving the autocomplete options and constructing and array.
+	 *
+	 * In test mode the project ID and secret key go in "params": the autocomplete addon only
+	 * sends what is in "params" with its requests. They come first, so a site's own workaround
+	 * that checks for '"params":{"projectid"' sees that they are already there.
 	 *
 	 * @return array
 	 */
@@ -109,11 +139,11 @@ class RekaiAutocomplete extends RekaiBase {
 		$options['params'] = array();
 
 		if ( $is_test ) {
-			$options['params']['advanced_mockdata'] = get_option( 'rekai_use_mock_data' ) === '1';
 			if ( $this->should_send_credentials() ) {
-				$options['projectid'] = get_option( 'rekai_project_id' );
-				$options['srek']      = get_option( 'rekai_secret_key' );
+				$options['params']['projectid'] = (string) get_option( 'rekai_project_id', '' );
+				$options['params']['srek']      = (string) get_option( 'rekai_secret_key', '' );
 			}
+			$options['params']['advanced_mockdata'] = get_option( 'rekai_use_mock_data' ) === '1';
 		}
 
 		$options['params']['nrofhits'] = (int) get_option( 'rekai_autocomplete_nrofhits', 10 );
@@ -122,6 +152,22 @@ class RekaiAutocomplete extends RekaiBase {
 			$options['params']['allowedlangs'] = get_bloginfo( 'language' );
 		}
 
-		return $options;
+		/**
+		 * Filters the options passed to rekai_autocomplete().
+		 *
+		 * Request parameters go in $options['params'], e.g. $options['params']['entitytype'] = 'all'.
+		 *
+		 * @param array  $options  The autocomplete options.
+		 * @param string $selector The CSS selector of the search fields.
+		 *
+		 * @since 1.13.0
+		 */
+		$filtered = apply_filters(
+			'rekai_autocomplete_options',
+			$options,
+			(string) get_option( 'rekai_autocomplete_automatic_selector', '' )
+		);
+
+		return is_array( $filtered ) ? $filtered : $options;
 	}
 }
