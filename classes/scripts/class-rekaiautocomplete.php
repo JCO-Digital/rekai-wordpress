@@ -152,6 +152,22 @@ class RekaiAutocomplete extends RekaiBase {
 			$options['params']['allowedlangs'] = get_bloginfo( 'language' );
 		}
 
-return $options;
+		/**
+		 * Filters the options passed to rekai_autocomplete().
+		 *
+		 * Request parameters go in $options['params'], e.g. $options['params']['entitytype'] = 'all'.
+		 *
+		 * @param array  $options  The autocomplete options.
+		 * @param string $selector The CSS selector of the search fields.
+		 *
+		 * @since 1.13.0
+		 */
+		$filtered = apply_filters(
+			'rekai_autocomplete_options',
+			$options,
+			(string) get_option( 'rekai_autocomplete_automatic_selector', '' )
+		);
+
+		return is_array( $filtered ) ? $filtered : $options;
 	}
 }

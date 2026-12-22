@@ -60,7 +60,18 @@ abstract class RekaiBase extends Singleton {
 			return false;
 		}
 
-		return true;
+		/**
+		 * Filters whether the rek.ai scripts load on the current page. Returning false for
+		 * RekaiMain also stops server-rendered Q&A, and the autocomplete, which needs the main
+		 * script. Can only turn loading off: it isn't called when the plugin is disabled or
+		 * the embed code is invalid.
+		 *
+		 * @param bool      $should_load Whether the scripts load. Always true here.
+		 * @param RekaiBase $script      The script class, RekaiMain or RekaiAutocomplete.
+		 *
+		 * @since 1.13.0
+		 */
+		return (bool) apply_filters( 'rekai_should_load', true, $this );
 	}
 
 	/**

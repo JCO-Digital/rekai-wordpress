@@ -1,6 +1,6 @@
 <?php
 /**
- * Tests for the autocomplete script.
+ * Tests for the autocomplete script and the plugin's filters.
  *
  * @package Rekai
  */
@@ -10,13 +10,23 @@ namespace Rekai\Tests\Includes;
 use Brain\Monkey\Functions;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Rekai\Scripts\RekaiAutocomplete;
+use Rekai\Scripts\RekaiMain;
 use Rekai\Tests\TestCase;
 
+use function Rekai\generate_data_attributes_raw;
+
 /**
- * Runs every test in its own process, since RekaiAutocomplete is a singleton.
+ * Runs every test in its own process, since the script classes are singletons.
  */
 #[RunTestsInSeparateProcesses]
 final class AutocompleteTest extends TestCase {
+
+	/**
+	 * Filter callbacks by hook name, used by the apply_filters stub.
+	 *
+	 * @var array<string, callable>
+	 */
+	private array $filters = array();
 
 	/**
 	 * Stubs WordPress for a site with rek.ai and the autocomplete enabled.
@@ -40,7 +50,9 @@ final class AutocompleteTest extends TestCase {
 		);
 		Functions\when( 'esc_js' )->returnArg();
 		Functions\when( 'wp_json_encode' )->alias( 'json_encode' );
-		Functions\when( 'apply_filters' )->alias( static fn( $tag, $value ) => $value );
+		Functions\when( 'apply_filters' )->alias(
+			fn( $tag, $value, ...$args ) => isset( $this->filters[ $tag ] ) ? ( $this->filters[ $tag ] )( $value, ...$args ) : $value
+		);
 	}
 
 	/**
@@ -65,5 +77,56 @@ final class AutocompleteTest extends TestCase {
 		self::assertStringContainsString( 'typeof window.rekai_autocomplete === "function"', $script );
 		self::assertStringContainsString( 'rekai_autocomplete(', $script );
 		self::assertStringContainsString( 'rekai_autocomplete:selected', $script );
+	}
+
+	public function test_the_options_filter_can_add_params(): void {
+		$this->filters['rekai_autocomplete_options'] = static function ( array $options, string $selector ): array {
+			$options['params']['entitytype'] = 'all';
+			$options['params']['selector']   = $selector;
+			return $options;
+		};
+
+		$script = $this->inline_script();
+
+		self::assertStringContainsString( '"entitytype":"all"', $script );
+		self::assertStringContainsString( '"selector":"input[name=s]"', $script );
+	}
+
+	public function test_a_broken_options_filter_does_not_break_the_page(): void {
+		$this->filters['rekai_autocomplete_options'] = static fn() => null;
+
+		self::assertStringContainsString( '{"params":{"nrofhits":10}}', $this->inline_script() );
+	}
+
+	public function test_the_should_load_filter_turns_rekai_off(): void {
+		$seen                               = null;
+		$this->filters['rekai_should_load'] = static function ( bool $load, $script ) use ( &$seen ): bool {
+			$seen = $script;
+			return false;
+		};
+
+		self::assertFalse( RekaiMain::get_instance()->should_load() );
+		self::assertInstanceOf( RekaiMain::class, $seen );
+		self::assertSame( '', $this->inline_script() );
+	}
+
+	public function test_the_should_load_filter_cannot_turn_a_disabled_plugin_on(): void {
+		Functions\when( 'get_option' )->justReturn( false );
+		$this->filters['rekai_should_load'] = static fn() => true;
+
+		self::assertFalse( RekaiMain::get_instance()->should_load() );
+	}
+
+	public function test_the_data_attributes_filter_can_add_params(): void {
+		$this->filters['rekai_data_attributes'] = static function ( array $data, array $attributes ): array {
+			$data['entitytype'] = 'all';
+			$data['blocktype']  = $attributes['blockType'];
+			return $data;
+		};
+
+		$data = generate_data_attributes_raw( array( 'blockType' => 'recommendations' ) );
+
+		self::assertSame( 'all', $data['entitytype'] );
+		self::assertSame( 'recommendations', $data['blocktype'] );
 	}
 }
