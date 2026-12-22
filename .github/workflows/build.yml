@@ -49,6 +49,10 @@ jobs:
         with:
           artifacts: "build/rek-ai.zip"
           prerelease: ${{ contains(github.ref_name, '-') }}
+          # Lets a failed run be re-run: the release already exists by then. The
+          # same tag builds the same zip, so it is replaced, not added again.
+          allowUpdates: true
+          replacesArtifacts: true
 
       # Pre-release tags (e.g. v1.12.0-beta.1) stop here: only a GitHub release
       # is created, so testing builds never reach the public WordPress.org
